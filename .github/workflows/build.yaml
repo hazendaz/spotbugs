@@ -104,3 +104,40 @@ jobs:
         env:
           SONAR_LOGIN: ${{ secrets.SONAR_LOGIN }}
           ORG_GRADLE_PROJECT_keystorepass: ${{ secrets.KEYSTORE_PASS }}
+  ecj:
+    name: Build with ECJ
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Configure ECJ
+        shell: bash
+        run: |
+          sed -i "/^plugins {/a\\  id 'host.anzo.gradle.ecj' version '1.7' apply false" build.gradle
+
+          cat >> build.gradle <<'EOF'
+
+          allprojects {
+            apply plugin: 'host.anzo.gradle.ecj'
+
+            dependencies {
+              ecj 'org.eclipse.jdt:ecj:3.46.100'
+            }
+          }
+          EOF
+
+      - name: Build and test with ECJ
+        run: ./gradlew spotlessCheck build smoketest --no-daemon --scan
