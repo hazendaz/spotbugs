@@ -3,6 +3,6 @@ import java.io.IOException;
 
 class Issue3853 {
     public static FileReader filesReader(String path) throws IOException {
-    	return new FileReader(path);
+        return new FileReader(path);
     }
 }
